@@ -1,0 +1,238 @@
+@page "/users"
+@attribute [Authorize(Policy = AppAuthentication.AdminPolicy)]
+@using System.ComponentModel.DataAnnotations
+@using Microsoft.AspNetCore.Identity
+@using Microsoft.EntityFrameworkCore
+@using Project.Data.Accounts
+@inject UserManager<ApplicationUser> UserManager
+@inject IAuthorizationService Authorization
+
+@* Static, with no render mode, like the other account pages: Identity's context must not outlive one request. *@
+<PageTitle>Users | App Template</PageTitle>
+
+<h1 class="app-title">Users</h1>
+
+@if (_message is not null)
+{
+    <p class="app-success" role="status">@_message</p>
+}
+
+@if (_errorMessage is not null)
+{
+    <p class="app-error" role="alert">@_errorMessage</p>
+}
+
+<section class="app-card">
+    <h2 class="app-card-title">Add a user</h2>
+    <EditForm Model="Input" method="post" OnValidSubmit="AddAsync" OnInvalidSubmit="HandleInvalid" FormName="add-user">
+        <DataAnnotationsValidator />
+        <div class="add-row">
+            <div class="app-field">
+                <label for="new-user-email">Email</label>
+                <InputText id="new-user-email" @bind-Value="Input.Email" type="email" autocomplete="off" placeholder="name@example.com" />
+            </div>
+            <div class="app-field">
+                <label for="new-user-password">Temporary password</label>
+                @* Shown as it is typed, because it has to be passed on. *@
+                <InputText id="new-user-password" @bind-Value="Input.Password" autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="new-user-hint" />
+            </div>
+            <button type="submit" class="app-button">Add user</button>
+        </div>
+        <p id="new-user-hint" class="app-field-hint">At least 6 characters, with an upper-case and a lower-case letter. Pass it on yourself; they can change it once they sign in.</p>
+    </EditForm>
+</section>
+
+<section class="app-card">
+    <div class="people-heading">
+        <h2 class="app-card-title">People</h2>
+        <span class="people-count">@_accounts.Count</span>
+    </div>
+    <form method="post" @formname="change-user" @onsubmit="ChangeAsync">
+        <AntiforgeryToken />
+        <ul class="people">
+            @foreach (var account in _accounts)
+            {
+                var isAdmin = _adminIds.Contains(account.Id);
+                <li class="person">
+                    <span class="person-initial @(isAdmin ? "person-initial-admin" : "")" aria-hidden="true">@account.Email![..1]</span>
+                    <div class="person-about">
+                        <span class="person-email">@account.Email</span>
+                        <span class="person-role">@(isAdmin ? "Admin" : "User")@(account.Id == CurrentUserId ? " · You" : "")</span>
+                    </div>
+                    @if (account.Id != CurrentUserId)
+                    {
+                        @if (isAdmin)
+                        {
+                            <button type="submit" name="RemoveAdminId" value="@account.Id" class="person-action" aria-label="Remove admin from @account.Email"
+                                    onclick="return confirm('Remove admin access? They keep their account and can still sign in.')">Remove admin</button>
+                        }
+                        else
+                        {
+                            <button type="submit" name="MakeAdminId" value="@account.Id" class="person-action" aria-label="Make admin: @account.Email"
+                                    onclick="return confirm('Make this person an admin? They will be able to add and remove people, including you.')">Make admin</button>
+                        }
+                        <button type="submit" name="RemoveId" value="@account.Id" class="person-action person-remove" title="Remove account" aria-label="Remove account @account.Email"
+                                onclick="return confirm('Remove this account? They will no longer be able to sign in.')">
+                            <svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M3.5 5.5h13M8 5.5v-2h4v2M5 5.5l.7 11h8.6l.7-11M8.3 8.5v5M11.7 8.5v5" />
+                            </svg>
+                        </button>
+                    }
+                </li>
+            }
+        </ul>
+    </form>
+</section>
+
+@code {
+    // One change at a time, so two admins cannot remove each other at the same moment, and a double click cannot add
+    // someone twice. The app runs on one machine.
+    private static readonly SemaphoreSlim OneChangeAtATime = new(1, 1);
+
+    private string? _message;
+    private string? _errorMessage;
+    private List<ApplicationUser> _accounts = [];
+    private HashSet<string> _adminIds = [];
+
+    [CascadingParameter]
+    private HttpContext HttpContext { get; set; } = null!;
+
+    [SupplyParameterFromForm(FormName = "add-user")]
+    private NewUserInput Input { get; set; } = null!;
+
+    // The button that was pressed sends one of these three.
+    [SupplyParameterFromForm(FormName = "change-user")]
+    private string? RemoveId { get; set; }
+
+    [SupplyParameterFromForm(FormName = "change-user")]
+    private string? MakeAdminId { get; set; }
+
+    [SupplyParameterFromForm(FormName = "change-user")]
+    private string? RemoveAdminId { get; set; }
+
+    private string? CurrentUserId => UserManager.GetUserId(HttpContext.User);
+
+    protected override async Task OnInitializedAsync()
+    {
+        Input ??= new();
+        await LoadAsync();
+    }
+
+    private async Task LoadAsync()
+    {
+        _accounts = await UserManager.Users.OrderBy(user => user.Email).ToListAsync();
+        _adminIds = (await UserManager.GetUsersInRoleAsync(AppAuthentication.AdminRole)).Select(user => user.Id).ToHashSet();
+    }
+
+    private Task AddAsync() => InTurnAsync(ApplyAddAsync);
+
+    private Task ChangeAsync() => InTurnAsync(ApplyChangeAsync);
+
+    private static async Task InTurnAsync(Func<Task> change)
+    {
+        await OneChangeAtATime.WaitAsync();
+        try
+        {
+            await change();
+        }
+        finally
+        {
+            OneChangeAtATime.Release();
+        }
+    }
+
+    private async Task ApplyAddAsync()
+    {
+        var user = new ApplicationUser { UserName = Input.Email, Email = Input.Email, EmailConfirmed = true };
+        var result = await UserManager.CreateAsync(user, Input.Password!);
+        if (!result.Succeeded)
+        {
+            // The email is the user name too, so a taken one is reported twice.
+            Refuse(result.Errors
+                .Where(error => error.Code != nameof(IdentityErrorDescriber.DuplicateUserName))
+                .Select(error => error.Code == nameof(IdentityErrorDescriber.DuplicateEmail)
+                    ? $"{user.Email} already has an account."
+                    : error.Description));
+
+            // Read again, because a double click adds them while this waits its turn.
+            await LoadAsync();
+            return;
+        }
+
+        _message = $"Added {user.Email}. Give them the temporary password so they can sign in.";
+        Input = new();
+        await LoadAsync();
+    }
+
+    private async Task ApplyChangeAsync()
+    {
+        // Whoever makes a change is an admin, and stays one because it is never to themselves. So one always remains.
+        var id = RemoveId ?? MakeAdminId ?? RemoveAdminId;
+        if (id == CurrentUserId)
+        {
+            _errorMessage = "You can't change your own account here. Another admin can.";
+            return;
+        }
+
+        // Checked again, because it may have changed while this waited its turn.
+        if (!(await Authorization.AuthorizeAsync(HttpContext.User, AppAuthentication.AdminPolicy)).Succeeded)
+        {
+            _errorMessage = "You are no longer an admin.";
+            return;
+        }
+
+        var user = await UserManager.Users.SingleOrDefaultAsync(user => user.Id == id);
+        if (user is null)
+        {
+            _errorMessage = "That account has already been removed.";
+            return;
+        }
+
+        var result = RemoveId is not null
+            ? await UserManager.DeleteAsync(user)
+            : await SetAdminAsync(user, MakeAdminId is not null);
+        if (!result.Succeeded)
+        {
+            Refuse(result.Errors.Select(error => error.Description));
+            return;
+        }
+
+        _message = RemoveId is not null
+            ? $"Removed {user.Email}. Anywhere they are still signed in will be signed out within 30 minutes."
+            : MakeAdminId is not null ? $"{user.Email} is now an admin." : $"{user.Email} is no longer an admin.";
+        await LoadAsync();
+    }
+
+    private async Task<IdentityResult> SetAdminAsync(ApplicationUser user, bool admin)
+    {
+        // Already so when the button was pressed on a page that was out of date.
+        if (await UserManager.IsInRoleAsync(user, AppAuthentication.AdminRole) == admin)
+        {
+            return IdentityResult.Success;
+        }
+
+        return admin
+            ? await UserManager.AddToRoleAsync(user, AppAuthentication.AdminRole)
+            : await UserManager.RemoveFromRoleAsync(user, AppAuthentication.AdminRole);
+    }
+
+    private void HandleInvalid(EditContext form) => Refuse(form.GetValidationMessages());
+
+    private void Refuse(IEnumerable<string> reasons)
+    {
+        _errorMessage = string.Join(" ", reasons);
+
+        // The form is drawn again with what was typed, which would put the password in the page's HTML.
+        Input.Password = null;
+    }
+
+    private sealed class NewUserInput
+    {
+        [Required(ErrorMessage = "Enter their email.")]
+        [EmailAddress(ErrorMessage = "That email doesn't look right.")]
+        public string? Email { get; set; }
+
+        [Required(ErrorMessage = "Enter a temporary password.")]
+        public string? Password { get; set; }
+    }
+}

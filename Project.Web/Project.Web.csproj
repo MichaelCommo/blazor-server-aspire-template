@@ -5,16 +5,12 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UserSecretsId>221db783-3da6-4d2a-8e80-46513b911ac8</UserSecretsId>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
   </PropertyGroup>
 
   <ItemGroup>
     <ProjectReference Include="..\Project.ServiceDefaults\Project.ServiceDefaults.csproj" />
     <ProjectReference Include="..\Project.Data\Project.Data.csproj" />
-  </ItemGroup>
-
-  <ItemGroup>
-    <_ContentIncludedByDefault Remove="wwwroot\img\OATLOGO-gradient.png" />
-    <_ContentIncludedByDefault Remove="wwwroot\img\OATLOGO-white.png" />
   </ItemGroup>
 
 </Project>

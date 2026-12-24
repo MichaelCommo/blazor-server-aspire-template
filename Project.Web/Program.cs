@@ -1,45 +1,31 @@
-using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Project.Data;
-using Project.Data.Entities;
+using Project.Web;
+using Project.Web.Auth;
 using Project.Web.Components;
+using Project.Web.Status;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
 
+// Before anything else that starts with the app: accounts and the cookie's encryption keys live in tables this creates.
+builder.Services.AddHostedService<DatabaseMigrationService>();
+builder.Services.AddHostedService<SeedUserService>();
+
 builder.Services.AddRazorComponents()
     .AddInteractiveServerComponents();
 
-// Database
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("appdb")));
+builder.AddAppAuthentication();
+builder.Services.AddCascadingAuthenticationState();
 
-// ASP.NET Identity
-builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
-    {
-        options.SignIn.RequireConfirmedAccount = false;
-        options.Password.RequireDigit = false;
-        options.Password.RequireNonAlphanumeric = false;
-        options.Password.RequiredLength = 6;
-    })
-    .AddEntityFrameworkStores<AppDbContext>()
-    .AddDefaultTokenProviders();
+var connectionString = builder.Configuration.GetConnectionString("appdb")
+    ?? throw new InvalidOperationException("ConnectionStrings:appdb is not set.");
+builder.Services.AddDbContextFactory<AppDbContext>(options => options.UseNpgsql(connectionString));
 
-builder.Services.ConfigureApplicationCookie(options =>
-{
-    options.LoginPath = "/account/login";
-    options.LogoutPath = "/account/logout";
-});
-
-// Seed initial user and apply migrations on startup
-builder.Services.AddHostedService<Project.Web.SeedDataService>();
-
-// HttpClient for calling the worker via Aspire service discovery
-builder.Services.AddHttpClient("Worker", client =>
-{
-    client.BaseAddress = new Uri("https+http://worker");
-});
+// A circuit outlives its DI scope, so no service may hold a context. These open their own each time, so they can be singletons.
+builder.Services.AddSingleton<DatabaseStatusQueries>();
+builder.Services.AddSingleton<JobRunQueries>();
 
 var app = builder.Build();
 
@@ -49,24 +35,20 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+// No UseForwardedHeaders: the Dockerfile's ASPNETCORE_FORWARDEDHEADERS_ENABLED adds it, and a second pass could trust a client-supplied value.
 app.UseHttpsRedirection();
+
 app.UseAuthentication();
 app.UseAuthorization();
 
 app.UseAntiforgery();
 
-// Logout endpoint — minimal API avoids Blazor's form handling conflicts
-// between static SSR and interactive server render modes
-app.MapPost("/account/logout", async (SignInManager<ApplicationUser> signInManager) =>
-{
-    await signInManager.SignOutAsync();
-    return Results.Redirect("/account/login");
-});
-
-app.MapStaticAssets();
+// Anonymous, because the login page needs its stylesheet.
+app.MapStaticAssets().AllowAnonymous();
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode();
 
+app.MapAuthEndpoints();
 app.MapDefaultEndpoints();
 
 app.Run();

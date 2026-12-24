@@ -1,0 +1,77 @@
+@implements IDisposable
+@inject JobRunQueries JobRunQueries
+
+<section class="app-card">
+    <h2 class="app-card-title">Background jobs</h2>
+    @if (_runs is null)
+    {
+        <p class="app-note">Checking…</p>
+    }
+    else if (_runs.Count == 0)
+    {
+        <p class="app-note">None has run yet.</p>
+    }
+    else
+    {
+        <dl class="app-facts">
+            @foreach (var run in _runs)
+            {
+                <dt>@run.Name</dt>
+                <dd>Last ran @Ago(run.LastRanAt)</dd>
+            }
+        </dl>
+    }
+</section>
+
+@code {
+    private readonly PeriodicTimer _everySecond = new(TimeSpan.FromSeconds(1));
+    private List<JobRun>? _runs;
+
+    protected override Task OnInitializedAsync() => LoadAsync();
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        // Counts up every second, and looks for a newer run every five. Ends when the page closes and disposes the timer.
+        for (var seconds = 1; await _everySecond.WaitForNextTickAsync(); seconds++)
+        {
+            if (seconds % 5 == 0)
+            {
+                await LoadAsync();
+            }
+
+            StateHasChanged();
+        }
+    }
+
+    private async Task LoadAsync()
+    {
+        try
+        {
+            _runs = await JobRunQueries.ListAsync();
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Keeps the last answer, which goes on aging. EF Core has logged why, and the next try may work.
+        }
+    }
+
+    private static string Ago(DateTimeOffset time)
+    {
+        var elapsed = DateTimeOffset.UtcNow - time;
+        return elapsed switch
+        {
+            { TotalSeconds: < 1 } => "just now",
+            { TotalMinutes: < 1 } => $"{elapsed.Seconds} sec ago",
+            { TotalHours: < 1 } => $"{elapsed.Minutes} min ago",
+            { TotalDays: < 1 } => $"{elapsed.Hours} h ago",
+            _ => $"on {time:d MMMM yyyy}"
+        };
+    }
+
+    public void Dispose() => _everySecond.Dispose();
+}

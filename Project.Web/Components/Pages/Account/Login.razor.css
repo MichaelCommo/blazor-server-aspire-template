@@ -1,13 +1,15 @@
 .login-page {
-    min-height: 100vh;
+    min-height: 100dvh;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: linear-gradient(135deg, rgb(5, 39, 103) 0%, #3a0647 100%);
+    padding: 1rem;
+    background: linear-gradient(135deg, var(--app-brand) 0%, var(--app-brand-hover) 100%);
 }
 
 .login-card {
     background: #fff;
+    border-top: 4px solid var(--app-accent);
     border-radius: 12px;
     padding: 3rem 2.5rem 2.5rem;
     width: 100%;
@@ -15,9 +17,58 @@
     box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
 }
 
-.login-logo {
+.login-brand {
+    margin: 0 0 2rem;
+    color: var(--app-brand);
+    font-family: var(--app-font-display);
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    text-align: center;
+}
+
+.login-error {
+    margin-bottom: 1rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid #fecaca;
+    border-radius: 6px;
+    background: #fef2f2;
+    color: #b91c1c;
+    font-size: 0.9rem;
+}
+
+.login-field {
+    margin-bottom: 1rem;
+}
+
+.login-field label {
     display: block;
-    margin: 0 auto 2rem;
-    max-width: 200px;
-    height: auto;
+    margin-bottom: 0.5rem;
+}
+
+/* ::deep, because InputText renders the input itself and it carries no scope id. */
+.login-field ::deep input {
+    display: block;
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+.login-button {
+    width: 100%;
+    padding: 0.5rem 0.75rem;
+    border: none;
+    border-radius: 6px;
+    background: var(--app-brand);
+    color: #fff;
+    font: inherit;
+    cursor: pointer;
+}
+
+.login-button:hover {
+    background: var(--app-brand-hover);
 }

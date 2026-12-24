@@ -1,40 +1,91 @@
 @inherits LayoutComponentBase
+@inject NavigationManager Nav
+@inject IAuthorizationService Authorization
+@inject ILogger<MainLayout> Logger
 
-<div class="page">
-    <header class="page-header px-3">
-        <a class="navbar-brand" href="">
-            <span class="brand-text">App Template</span>
-        </a>
-        <button class="navbar-toggler" onclick="sidebarInterop.toggleMobileNav()" title="Navigation menu"></button>
+<div class="app-shell">
+    <header class="app-header">
+        <a class="app-brand" href="/">App Template</a>
+
         <AuthorizeView>
             <Authorized>
-                <form method="post" action="/account/logout" data-enhance="false" class="logout-form">
-                    <AntiforgeryToken />
-                    <button type="submit" class="logout-btn">Logout</button>
-                </form>
+                @* A native popover: the browser closes it on Esc or a click outside, so it needs no script. *@
+                <button type="button" class="app-avatar" popovertarget="account-menu" aria-label="Account menu">
+                    @Initial(context.User.Identity?.Name)
+                </button>
+                <div id="account-menu" class="app-account-menu" popover>
+                    <p class="app-account-name" title="@context.User.Identity?.Name">@context.User.Identity?.Name</p>
+                    @* A full page load, because enhanced navigation would leave the menu open over the new page. *@
+                    <a href="@AppAuthentication.ChangePasswordPath" class="app-account-item" data-enhance-nav="false">Change password</a>
+                    <form method="post" action="@AppAuthentication.SignOutPath">
+                        <AntiforgeryToken />
+                        <button type="submit" class="app-account-item">Sign out</button>
+                    </form>
+                </div>
             </Authorized>
         </AuthorizeView>
     </header>
 
-    <div class="page-body">
-        <div class="sidebar">
-            <NavMenu />
-        </div>
+    @* Plain anchors, not NavLink: the router is static, so each click is a request endpoint authorization sees. *@
+    <AuthorizeView>
+        <Authorized>
+            <nav class="app-tabs" aria-label="Sections">
+                <a href="/" class="@TabClass("")">Home</a>
+                @if (_isAdmin)
+                {
+                    <a href="@AppAuthentication.UsersPath" class="@TabClass("users")">Users</a>
+                }
+            </nav>
+        </Authorized>
+    </AuthorizeView>
 
-        <main>
-            <article class="content px-4">
-                @Body
-            </article>
-        </main>
-    </div>
+    <main class="app-main">
+        @Body
+    </main>
 </div>
-
-<footer class="app-footer">
-    &copy; 2026 App Template
-</footer>
 
 <div id="blazor-error-ui" data-nosnippet>
     An unhandled error has occurred.
     <a href="." class="reload">Reload</a>
     <span class="dismiss">🗙</span>
 </div>
+
+@code {
+    private bool _isAdmin;
+
+    [CascadingParameter]
+    private Task<AuthenticationState>? AuthenticationState { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (AuthenticationState is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var user = (await AuthenticationState).User;
+            _isAdmin = (await Authorization.AuthorizeAsync(user, AppAuthentication.AdminPolicy)).Succeeded;
+        }
+        catch (Exception exception) when (exception is not OperationCanceledException)
+        {
+            // Every page draws this, so a database that is down should cost the tab and not the page.
+            Logger.LogWarning(exception, "Could not check for admin access, so the admin tabs are hidden.");
+        }
+    }
+
+    private static string Initial(string? name) =>
+        string.IsNullOrEmpty(name) ? "?" : name[..1].ToUpperInvariant();
+
+    private string TabClass(string section)
+    {
+        var current = Nav.ToBaseRelativePath(Nav.Uri).Split('?', '#')[0].Trim('/');
+        var active = section.Length == 0
+            ? current.Length == 0
+            : current.Equals(section, StringComparison.OrdinalIgnoreCase)
+                || current.StartsWith(section + "/", StringComparison.OrdinalIgnoreCase);
+
+        return active ? "app-tab app-tab-active" : "app-tab";
+    }
+}

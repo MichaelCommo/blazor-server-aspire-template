@@ -42,25 +42,30 @@ In order of priority:
 
 ```
 Project.slnx
-├── Project.AppHost/          (Aspire orchestrator — PostgreSQL + projects)
-├── Project.Worker/           (Worker Service — BackgroundService + minimal API)
-│   ├── Project.ServiceDefaults
-│   └── Project.Data
-├── Project.Web/              (Blazor Server — login + dashboard)
+├── Project.AppHost/          (Aspire orchestrator: PostgreSQL + web + worker)
+├── Project.Web/              (Blazor Server: UI, Auth/, Status/)
 │   ├── Project.Data
 │   └── Project.ServiceDefaults
-├── Project.Data/             (EF Core + Identity + PostgreSQL)
-└── Project.ServiceDefaults/  (Aspire shared config — telemetry, discovery, health)
+├── Project.Worker/           (background jobs)
+│   ├── Project.Data
+│   └── Project.ServiceDefaults
+├── Project.Data/             (EF Core + Identity + PostgreSQL; Accounts/, Jobs/)
+├── Project.Tests/            (xunit, references Web and Worker)
+└── Project.ServiceDefaults/  (shared Aspire config: telemetry, health)
 ```
+
+`CLAUDE.md` explains how sign-in, data access and the worker work. Read it before changing any of them.
 
 ## DI Conventions
 
-- All registration happens in each project's `Program.cs` via `Microsoft.Extensions.DependencyInjection`.
-- `AppDbContext` is registered with `UseNpgsql` in both `Project.Web` and `Project.Worker`; the connection string name is `appdb`, supplied by Aspire.
-- Long-running work is a `BackgroundService` registered with `AddHostedService`.
-- Cross-service HTTP uses named `HttpClient` registrations resolved through Aspire service discovery (`https+http://<resource-name>`), never hardcoded URLs.
-- Shared telemetry, health checks, and service discovery live in `Project.ServiceDefaults`; add cross-cutting infrastructure there rather than duplicating it per project.
-- Once a project accumulates several registrations, extract them into an `AddXxx()` extension method rather than growing `Program.cs`.
+- Registration happens in `Project.Web/Program.cs`, with sign-in behind its own extension method (`AddAppAuthentication`). Give a new area its own method too rather than growing `Program.cs`.
+- `AppDbContext` is registered with `AddDbContextFactory`; the connection string name is `appdb`, supplied by Aspire. The one scoped `AppDbContext` is for Identity's stores only.
+- Services take `IDbContextFactory<AppDbContext>` and open a context per operation. They hold no state, so they can be singletons.
+- In Web, hosted services start in registration order, and `DatabaseMigrationService` must stay first: the others need its tables.
+- Background work is a `BackgroundService` in `Project.Worker`, not in Web. Copy `ExampleJob`.
+- Missing configuration degrades with a warning; malformed configuration fails the boot, naming the setting and never its value.
+- Shared telemetry and health checks live in `Project.ServiceDefaults`; add cross-cutting infrastructure there rather than in Web.
+- Another service is a new project added to the AppHost with `AddDotnetProject`, as `Project.Worker` is.
 
 ## Working Style
 
