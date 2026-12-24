@@ -1,148 +1,148 @@
-# .NET Aspire App Template
+# App Template
 
-Skip the boilerplate. This template gives you a fully wired .NET 10 application with authentication, a database, a background worker, and observability — so you can jump straight to building features.
+A ready-made starting point for your own web app. The sign-in page, user accounts and database are
+already built and working together, so you can skip the setup and start on your idea.
 
-## What You Get
+It's a .NET 10 Blazor Server app with a PostgreSQL database, run locally by Aspire. If you already work
+with those, skip to the [developer guide](docs/developer-guide.md).
 
-- **Aspire orchestration** — PostgreSQL container, service discovery between services, health checks, OpenTelemetry tracing and metrics
-- **Blazor Server web app** — responsive sidebar layout, Bootstrap 5, interactive dashboard
-- **Authentication** — ASP.NET Identity with cookie auth, invite-only (no public registration), admin account seeded from your own configured credentials on first startup
-- **EF Core + PostgreSQL** — Identity tables, custom entities, automatic migrations on startup
-- **Background Worker** — a `BackgroundService` that writes heartbeat records every 10 seconds, plus a status API endpoint
-- **Two integration patterns** — the dashboard shows service discovery (HTTP call to Worker API) and shared database access (reading the same table Worker writes to) side by side
+This guide takes you from nothing to an app running on your own computer. You don't need to know
+how to code to follow it.
 
-## Prerequisites
+![The app's Users page, with a form to add someone and a list of people](docs/images/users-page.jpg)
 
-- [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) (Aspire uses it to run PostgreSQL)
-- **Trust the .NET HTTPS dev certificate** (one-time setup):
-  ```bash
-  dotnet dev-certs https --trust
-  ```
-- **Credentials for your login** — see [First Run: Create Your Login](#first-run-create-your-login) below. There is no registration page, so this is the only way to get in.
+**What's already in it**
 
-## Quick Start
+- A sign-in page
+- A page where you add and remove people, and choose who is an admin
+- A page where people change their own password
+- A database, so everything is still there when you come back
+- A background worker, for jobs that run on their own, such as a nightly report
+- A layout that works on phones and computers
 
-Make sure Docker is running, then:
+## Step 1: Install three programs
 
-```bash
-# Build
-dotnet build Project.slnx
+| Program | What it does |
+|---|---|
+| [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0) | Runs the app |
+| [Docker Desktop](https://www.docker.com/products/docker-desktop/) | Runs the database |
+| [Git](https://git-scm.com/downloads) | Downloads the code |
 
-# Run the full stack via Aspire
-dotnet run --project Project.AppHost/Project.AppHost.csproj
-```
+On the .NET page, choose an installer under **SDK**, not **Runtime**. On a Mac, choose **Arm64** if
+it has an Apple chip (M1 or newer), or **x64** if it has an Intel one.
 
-This starts everything:
+Then open Docker Desktop and leave it running.
 
-| Service | What it does |
-|---------|-------------|
-| **Aspire Dashboard** | Resource monitoring — URL printed in console output |
-| **PostgreSQL** | Database container, auto-provisioned |
-| **Web** | Blazor Server app — open the URL shown in the dashboard |
-| **Worker** | Writes a heartbeat every 10s, exposes `GET /api/status` |
+## Step 2: Open a terminal
 
-## First Run: Create Your Login
+A terminal is a window where you type commands instead of clicking.
 
-**There is no default account and no registration page.** The app ships with no credentials at all — you create the first (and only) admin account by configuring it before startup. Do this before your first `dotnet run`.
+- **Mac:** press `Command` + `Space`, type `Terminal`, and press `Return`.
+- **Windows:** open the Start menu, type `PowerShell`, and press `Enter`.
 
-### 1. Set your email and password
+For each command below, copy it, paste it into the terminal, and press `Return` or `Enter`. Wait for
+one to finish before you start the next.
 
-Run both commands from the repo root. They write to [user secrets](https://learn.microsoft.com/aspnet/core/security/app-secrets), a per-developer store outside the repo, so your credentials never reach git:
+## Step 3: Download the app
+
+This copies the app to your computer, into a new folder:
 
 ```bash
-dotnet user-secrets set "SeedUser:Email" "you@example.com" --project Project.Web
+git clone https://github.com/MichaelCommo/blazor-server-aspire-template.git
 ```
+
+This moves the terminal into that folder:
 
 ```bash
-dotnet user-secrets set "SeedUser:Password" "<choose-a-password>" --project Project.Web
+cd blazor-server-aspire-template
 ```
 
-Replace `<choose-a-password>` with a password you pick. It must satisfy the policy in `Project.Web/Program.cs`:
-
-- at least **6 characters**
-- at least one **uppercase** letter
-- at least one **lowercase** letter
-- digits and symbols are allowed, but not required
-
-### 2. Start the app
+## Step 4: Start it
 
 ```bash
-dotnet run --project Project.AppHost/Project.AppHost.csproj
+dotnet run --project Project.AppHost
 ```
 
-The account is created during startup. Open the Web URL from the Aspire dashboard and sign in with the email and password you just set.
+The first start can take several minutes, because it downloads the database and a few tools. Your
+computer may ask for your password, to trust the app's security certificate.
 
-### What if I get it wrong?
+It's ready when you see `Press CTRL+C to stop the AppHost and exit`. Leave the terminal open: closing
+it stops the app.
 
-Seeding runs whenever the **user table is empty**, which makes most mistakes recoverable by just setting the secrets and restarting.
+> A page called the Aspire dashboard may open in your browser. It shows what the app is doing behind
+> the scenes. You can ignore it for now.
 
-| Situation | What happens | How to fix |
-|---|---|---|
-| You started without setting the secrets | App runs, no account exists, you can't sign in. Development logs a warning; any other environment fails at startup instead. | Set both secrets, then restart. The account is created on the next run. |
-| Your password was rejected by the policy | No account is created. The Web logs show `Failed to create seed user:` with the specific rule you missed. | Set a compliant password, then restart. |
-| You signed in once and forgot the password | The user table is no longer empty, so seeding is skipped from then on. | Reset the database volume (below), then start again with new secrets. |
+## Step 5: Sign in
 
-To wipe the database and start completely fresh, stop the app and delete the volume:
+Open **http://localhost:5187** in your browser and sign in with:
 
-```bash
-docker volume ls --filter name=postgres --format '{{.Name}}' | xargs -r docker volume rm
-```
+| Email | Password |
+|---|---|
+| `test@local.com` | `Password1` |
 
-### Deploying
+`localhost` means "this computer". Only you can see the app, and this sign-in is just for trying it
+here.
 
-User secrets are a local-development mechanism and are not read in production. Supply the same two values as environment variables instead:
+**That's it, your app is running.** Have a look around:
 
-```
-SeedUser__Email=you@example.com
-SeedUser__Password=...
-```
+- **Home** shows who is signed in, whether the database is connected, and when the example background
+  job last ran.
+- **Users** is where you add and remove people.
+- **The round button** at the top right is where you change your password or sign out.
 
-Note the **double underscore** — that's how .NET maps environment variables onto nested configuration keys. Never put real values in `appsettings.json`; it is committed, and the blank entries there exist only to document the shape.
+## Stopping and starting again
 
-## Project Structure
+To stop the app, click on the terminal and press `Ctrl` + `C`.
 
-```
-Project.slnx
-├── Project.AppHost/          Aspire orchestrator (PostgreSQL + services)
-├── Project.Web/              Blazor Server (login, dashboard, layout)
-├── Project.Worker/           BackgroundService + status API
-├── Project.Data/             EF Core context, entities, migrations
-└── Project.ServiceDefaults/  Shared Aspire config (telemetry, discovery, health)
-```
+To start it again:
 
-## Make It Yours
+1. Open Docker Desktop.
+2. Open a terminal and move into the folder: `cd blazor-server-aspire-template`
+3. Run `dotnet run --project Project.AppHost`
 
-1. **Clone** this repo and rename the solution/projects to match your app
-2. **Update namespaces** — find and replace `Project.` with `YourApp.`
-3. **Update `Directory.Build.props`** — set your company name and copyright
-4. **Set your own seed credentials** via user secrets — see [First Run](#first-run-create-your-login). Leave `appsettings.json` blank.
-5. **Add your entities** to `Project.Data/Entities/` and register them in `AppDbContext`
-6. **Add pages** under `Project.Web/Components/Pages/` — the layout, nav, and auth are ready to go
-7. **Add worker jobs** — use `WorkerService.cs` as a pattern for your own background tasks
+Everything you added is still there.
 
-### Adding a Migration
+## Make it yours
 
-Any time you change `AppDbContext` — adding a new `DbSet`, modifying an entity's properties, or adding configuration in `OnModelCreating` — you need a new migration so EF Core can update the database schema to match.
+Three quick changes make it look like your own. You'll need a text editor; [Visual Studio
+Code](https://code.visualstudio.com/) is a good free one. Open the whole folder in it.
 
-```bash
-dotnet ef migrations add YourMigrationName \
-  --project Project.Data \
-  --startup-project Project.Web
-```
+1. **Name:** choose **Edit > Replace in Files**, and replace `App Template` with your app's name.
+   Leave out `@` and `<`, which mean something else in the app's pages.
+2. **Colors:** open `Project.Web/wwwroot/app.css`, search for `--app-brand`, and change the three
+   colors you find there. A [color picker](https://developer.mozilla.org/en-US/docs/Web/CSS/CSS_colors/Color_picker_tool)
+   gives you codes like `#052767`.
+3. **Icon:** the small picture on the browser tab is `Project.Web/wwwroot/favicon.png`. Replace it
+   with a square PNG of your own, with the same file name.
 
-Migrations run automatically on startup via `SeedDataService`, so you just restart the app after adding one.
+Save your changes, then stop the app and start it again to see them.
 
-## Claude Code
+## If something goes wrong
 
-The `.claude/` directory contains pre-configured agents and conventions so that [Claude Code](https://claude.ai/code) understands the codebase from the first prompt:
+| What you see | What to do |
+|---|---|
+| `command not found` or `not recognized` | Close the terminal and open a new one. If it still happens, repeat step 1 for the program it names. |
+| `A compatible .NET SDK was not found` | Install the .NET 10 SDK from step 1. If you have it already, get the latest version. |
+| `The provided file path does not exist` | The terminal is in the wrong folder. Run the `cd` command from step 3. |
+| The page doesn't open | Check that Docker Desktop is running, then stop the app and start it again. |
+| `Invalid email or password` | Type the password exactly, with a capital P. After five wrong tries, wait five minutes. |
+| You changed the password and forgot it | [Start fresh](#starting-fresh). |
 
-- **`CLAUDE.md`** — build commands, architecture overview, workflow rules
-- **`.claude/agents/`** — specialized agents for UI engineering, architecture decisions, and code review
-- **`.claude/commands/`** — PR submission workflow
+### Starting fresh
 
-If you don't use Claude Code, this directory has no effect on anything. Leave it or delete it.
+This erases everyone and everything you added to the app on this computer.
+
+1. Stop the app.
+2. In Docker Desktop, open **Volumes** and delete the one whose name starts with `project.apphost`.
+3. Start the app again, and sign in with the email and password from step 5.
+
+## What's next
+
+- **[Developer guide](docs/developer-guide.md):** how the app works, and how to add pages, data and background jobs.
+- **[Putting it online](docs/deploying.md):** how to put your app on the internet.
+- **[Claude Code](https://claude.com/claude-code):** open this folder in it and describe what you want
+  to change. The project already includes notes that tell Claude how the app works.
 
 ## License
 
-[MIT](LICENSE)
+[MIT](LICENSE): you're free to use this, change it, and build on it.

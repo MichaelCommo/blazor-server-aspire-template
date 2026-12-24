@@ -1,35 +1,28 @@
-﻿@page "/Error"
+@page "/Error"
+@layout LoginLayout
+@attribute [AllowAnonymous]
 @using System.Diagnostics
 
-<PageTitle>Error</PageTitle>
+<PageTitle>Something went wrong | App Template</PageTitle>
 
-<h1 class="text-danger">Error.</h1>
-<h2 class="text-danger">An error occurred while processing your request.</h2>
+@* The bare layout, so whatever broke the last page is not drawn again here. *@
+<main class="error-page">
+    <h1 class="error-title">Something went wrong</h1>
+    <p>An error occurred while processing your request. Try again, and if it keeps happening, pass on the request id below.</p>
 
-@if (ShowRequestId)
-{
-    <p>
-        <strong>Request ID:</strong> <code>@RequestId</code>
-    </p>
-}
+    @if (!string.IsNullOrEmpty(RequestId))
+    {
+        <p>Request ID: <code>@RequestId</code></p>
+    }
 
-<h3>Development Mode</h3>
-<p>
-    Swapping to <strong>Development</strong> environment will display more detailed information about the error that occurred.
-</p>
-<p>
-    <strong>The Development environment shouldn't be enabled for deployed applications.</strong>
-    It can result in displaying sensitive information from exceptions to end users.
-    For local debugging, enable the <strong>Development</strong> environment by setting the <strong>ASPNETCORE_ENVIRONMENT</strong> environment variable to <strong>Development</strong>
-    and restarting the app.
-</p>
+    <p><a href="/">Go to the home page</a></p>
+</main>
 
-@code{
+@code {
     [CascadingParameter]
     private HttpContext? HttpContext { get; set; }
 
     private string? RequestId { get; set; }
-    private bool ShowRequestId => !string.IsNullOrEmpty(RequestId);
 
     protected override void OnInitialized() =>
         RequestId = Activity.Current?.Id ?? HttpContext?.TraceIdentifier;

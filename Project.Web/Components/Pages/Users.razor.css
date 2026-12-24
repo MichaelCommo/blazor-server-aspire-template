@@ -1,0 +1,147 @@
+.add-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr auto;
+    gap: 16px;
+    align-items: end;
+}
+
+/* The row sets the widths and the gaps here. */
+.app-card .add-row .app-field {
+    max-width: none;
+    margin: 0;
+}
+
+/* As tall as the boxes beside it. */
+.add-row .app-button {
+    min-height: 41px;
+}
+
+.people-heading {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+}
+
+.people-heading .app-card-title {
+    margin-bottom: 6px;
+}
+
+.people-count {
+    color: var(--app-muted);
+    font-size: 0.85rem;
+}
+
+.people {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.person {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 12px 0;
+    border-top: 1px solid var(--app-border);
+}
+
+.person:first-child {
+    border-top: none;
+}
+
+.person:last-child {
+    padding-bottom: 0;
+}
+
+.person-initial {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border: 1.5px solid var(--app-border);
+    border-radius: 50%;
+    background: var(--app-bg);
+    color: var(--app-brand);
+    font-size: 0.9rem;
+    font-weight: 600;
+    text-transform: uppercase;
+}
+
+/* The same ring as the avatar in the header. */
+.person-initial-admin {
+    border-color: var(--app-accent);
+    background: #fff;
+}
+
+.person-about {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.person-email {
+    font-size: 0.95rem;
+    font-weight: 500;
+    overflow-wrap: anywhere;
+}
+
+.person-role {
+    color: var(--app-muted);
+    font-size: 0.8rem;
+}
+
+.person-action {
+    flex: none;
+    padding: 7px 10px;
+    border: none;
+    border-radius: 6px;
+    background: none;
+    color: var(--app-muted);
+    font: inherit;
+    font-size: 0.85rem;
+    cursor: pointer;
+}
+
+.person-action:hover,
+.person-action:focus-visible {
+    background: var(--app-bg);
+    color: var(--app-brand);
+}
+
+.person-remove {
+    display: grid;
+    place-items: center;
+    margin-left: -8px;
+}
+
+.person-remove:hover,
+.person-remove:focus-visible {
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+@media (max-width: 640px) {
+    .add-row {
+        grid-template-columns: 1fr;
+    }
+
+    /* The email gets the whole line, and the buttons go under it. */
+    .person {
+        flex-wrap: wrap;
+        gap: 4px 12px;
+    }
+
+    .person-about {
+        flex-basis: calc(100% - 48px);
+    }
+
+    .person-about + .person-action {
+        margin-left: 38px;
+    }
+
+    .person-remove {
+        margin-left: auto;
+    }
+}

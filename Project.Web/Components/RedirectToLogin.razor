@@ -3,6 +3,8 @@
 @code {
     protected override void OnInitialized()
     {
-        Navigation.NavigateTo("/account/login", forceLoad: true);
+        // Carries the page they asked for through sign-in.
+        var returnUrl = Uri.EscapeDataString("/" + Navigation.ToBaseRelativePath(Navigation.Uri));
+        Navigation.NavigateTo($"{AppAuthentication.SignInPath}?ReturnUrl={returnUrl}", forceLoad: true);
     }
 }

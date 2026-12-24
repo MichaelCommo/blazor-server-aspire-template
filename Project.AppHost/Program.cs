@@ -1,20 +1,19 @@
 var builder = DistributedApplication.CreateBuilder(args);
 
-// WithDataVolume gives Postgres a named volume so the schema and seeded user
-// survive restarts. Without it the container gets an anonymous volume that is
-// discarded on shutdown, so every run starts on an empty database.
+// A volume of its own, named after this folder, so the schema and data survive restarts.
 var postgres = builder.AddPostgres("postgres")
     .WithDataVolume()
     .AddDatabase("appdb");
 
-var worker = builder.AddProject<Projects.Project_Worker>("worker")
+var web = builder.AddDotnetProject("web", "../Project.Web/Project.Web.csproj")
+    .WithExternalHttpEndpoints()
+    .WithHttpHealthCheck("/alive")
     .WithReference(postgres)
     .WaitFor(postgres);
 
-builder.AddProject<Projects.Project_Web>("web")
-    .WithExternalHttpEndpoints()
-    .WithReference(worker)
+// Waits for the web app, which creates the tables before it answers its health check.
+builder.AddDotnetProject("worker", "../Project.Worker/Project.Worker.csproj")
     .WithReference(postgres)
-    .WaitFor(postgres);
+    .WaitFor(web);
 
 builder.Build().Run();

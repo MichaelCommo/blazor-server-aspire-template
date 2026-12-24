@@ -1,0 +1,14 @@
+Self-hosted web fonts
+=====================
+
+inter-*.woff2
+  Inter, Copyright 2020 The Inter Project Authors (https://github.com/rsms/inter)
+  Licensed under the SIL Open Font License, Version 1.1.
+
+work-sans-*.woff2
+  Work Sans, Copyright 2019 The Work Sans Project Authors (https://github.com/weiweihuanghuang/Work-Sans)
+  Licensed under the SIL Open Font License, Version 1.1.
+
+License text: https://openfontlicense.org
+Files are the Google Fonts woff2 subsets (split by unicode-range; see @font-face
+declarations in wwwroot/app.css).

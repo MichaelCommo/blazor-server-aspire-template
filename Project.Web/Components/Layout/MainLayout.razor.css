@@ -1,164 +1,283 @@
-.page {
-    position: relative;
+.app-shell {
+    min-height: 100dvh;
     display: flex;
     flex-direction: column;
-    min-height: 100vh;
-    background-image: var(--brand-gradient);
-    background-attachment: fixed;
-}
-
-/* --- Full-width header: logo left, logout/hamburger right --- */
-.page-header {
-    display: flex;
-    align-items: center;
-    min-height: 4.5rem;
-    position: relative;
-    z-index: 1;
-}
-
-.brand-text {
-    color: #fff;
-    font-size: 1.25rem;
-    font-weight: 600;
-    letter-spacing: 0.02em;
-}
-
-.navbar-brand {
-    display: flex;
-    align-items: center;
-}
-
-.navbar-toggler {
-    appearance: none;
-    cursor: pointer;
-    width: 3.5rem;
-    height: 2.5rem;
-    color: white;
-    margin-left: auto;
-    border: 1px solid rgba(255, 255, 255, 0.1);
-    background: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 30'%3e%3cpath stroke='rgba%28255, 255, 255, 0.55%29' stroke-linecap='round' stroke-miterlimit='10' stroke-width='2' d='M4 7h22M4 15h22M4 23h22'/%3e%3c/svg%3e") no-repeat center/1.75rem rgba(255, 255, 255, 0.1);
-}
-
-.logout-form {
-    margin-left: auto;
-}
-
-.logout-btn {
-    background: transparent;
-    border: 1px solid rgba(255, 255, 255, 0.3);
-    color: rgba(255, 255, 255, 0.85);
-    padding: 0.35rem 1rem;
-    border-radius: 6px;
-    font-size: 0.85rem;
-    cursor: pointer;
-    transition: all 0.15s ease;
-}
-
-.logout-btn:hover {
-    background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.5);
-    color: #fff;
-}
-
-/* --- Page body: sidebar + content --- */
-.page-body {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-}
-
-.sidebar {
-    background: transparent;
-}
-
-main {
-    flex: 1;
-    display: flex;
-    flex-direction: column;
-}
-
-.content {
-    flex: 1;
     background: #fff;
-    border-radius: 12px;
-    margin-top: 0;
-    padding-top: 1.5rem;
-    padding-bottom: 2rem;
-    min-height: 0;
+    color: var(--app-text);
+    font-family: var(--app-font-ui);
 }
 
-.app-footer {
-    text-align: center;
-    padding: 1.5rem 1rem;
-    font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.45);
-    background-image: var(--brand-gradient);
-    background-attachment: fixed;
+.app-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px;
+    height: 60px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--app-border);
+    background: #fff;
+    position: sticky;
+    top: 0;
+    z-index: 10;
 }
 
-/* --- Mobile --- */
-@media (max-width: 640.98px) {
-    .logout-form {
-        display: none;
-    }
-
-    .content {
-        border-radius: 0;
-        margin-top: 0;
-    }
+.app-brand {
+    flex: none;
+    color: var(--app-brand);
+    font-family: var(--app-font-display);
+    font-size: 1.15rem;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    text-decoration: none;
 }
 
-/* --- Desktop --- */
-@media (min-width: 641px) {
-    .navbar-toggler {
-        display: none;
-    }
-
-    .page-body {
-        flex-direction: row;
-    }
-
-    .sidebar {
-        width: 250px;
-        overflow: hidden;
-    }
-
-    .sidebar.collapsed {
-        width: 84px;
-    }
-
-    .sidebar.transitions-ready {
-        transition: width 0.25s ease;
-    }
-
-    article {
-        padding-left: 2rem !important;
-        padding-right: 1.5rem !important;
-    }
-
-    .content {
-        border-radius: 12px 0 0 12px;
-        margin-top: 0;
-    }
+.app-avatar {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 1.5px solid var(--app-accent);
+    border-radius: 50%;
+    background: #fff;
+    color: var(--app-brand);
+    font: inherit;
+    font-size: 0.95rem;
+    font-weight: 600;
+    line-height: 1;
+    cursor: pointer;
 }
 
-#blazor-error-ui {
-    color-scheme: light only;
-    background: lightyellow;
-    bottom: 0;
-    box-shadow: 0 -1px 2px rgba(0, 0, 0, 0.2);
-    box-sizing: border-box;
-    display: none;
-    left: 0;
-    padding: 0.6rem 1.25rem 0.7rem 1.25rem;
+.app-avatar:hover,
+.app-avatar:has(+ .app-account-menu:popover-open) {
+    background: var(--app-bg);
+}
+
+/* Drawn over the border, so keyboard focus darkens the ring instead of adding a second one. */
+.app-avatar:focus-visible {
+    outline-offset: -2px;
+}
+
+/* Fixed, because a popover is placed against the window. The header is sticky, so this stays under the button. */
+.app-account-menu {
     position: fixed;
-    width: 100%;
-    z-index: 1000;
+    inset: 54px 24px auto auto;
+    min-width: 180px;
+    margin: 0;
+    padding: 6px;
+    border: 1px solid var(--app-border);
+    border-radius: 8px;
+    background: #fff;
+    color: var(--app-text);
+    font-family: var(--app-font-ui);
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
 }
 
-    #blazor-error-ui .dismiss {
-        cursor: pointer;
-        position: absolute;
-        right: 0.75rem;
-        top: 0.5rem;
+.app-account-name {
+    max-width: 260px;
+    margin: 0 0 6px;
+    padding: 8px 12px 12px;
+    border-bottom: 1px solid var(--app-border);
+    overflow: hidden;
+    color: var(--app-muted);
+    font-size: 0.85rem;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.app-account-menu form {
+    margin: 0;
+}
+
+.app-account-item {
+    display: block;
+    width: 100%;
+    padding: 9px 12px;
+    border: none;
+    border-radius: 5px;
+    background: none;
+    color: inherit;
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+}
+
+.app-account-item:hover,
+.app-account-item:focus-visible {
+    background: var(--app-bg);
+}
+
+.app-tabs {
+    display: flex;
+    gap: 4px;
+    padding: 0 24px;
+    border-bottom: 1px solid var(--app-border);
+    background: #fff;
+}
+
+.app-tab {
+    padding: 11px 16px;
+    font-size: 0.9rem;
+    color: var(--app-muted);
+    text-decoration: none;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+}
+
+.app-tab:hover {
+    color: var(--app-text);
+}
+
+.app-tab-active {
+    color: var(--app-brand);
+    border-bottom-color: var(--app-accent);
+    font-weight: 600;
+}
+
+.app-main {
+    flex: 1;
+    width: 100%;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 32px 24px 64px;
+}
+
+/* ::deep, because pages rendered into @Body carry their own scope id. */
+
+.app-main ::deep .app-title {
+    font-family: var(--app-font-display);
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    margin: 0 0 24px;
+}
+
+.app-main ::deep .app-card {
+    background: #fff;
+    border: 1px solid var(--app-border);
+    border-radius: 10px;
+    padding: 20px 24px;
+    margin: 0 0 20px;
+    box-shadow: var(--app-shadow-card);
+}
+
+.app-main ::deep .app-card-title {
+    font-family: var(--app-font-display);
+    font-size: 1rem;
+    font-weight: 600;
+    margin: 0 0 14px;
+}
+
+.app-main ::deep .app-facts {
+    display: grid;
+    grid-template-columns: minmax(120px, max-content) 1fr;
+    gap: 8px 20px;
+    margin: 0;
+    font-size: 0.9rem;
+}
+
+.app-main ::deep .app-facts dt {
+    color: var(--app-muted);
+}
+
+.app-main ::deep .app-facts dd {
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+.app-main ::deep .app-note {
+    margin: 0 0 14px;
+    font-size: 0.9rem;
+    line-height: 1.6;
+    color: var(--app-muted);
+}
+
+.app-main ::deep .app-note:last-child {
+    margin-bottom: 0;
+}
+
+.app-main ::deep .app-field {
+    max-width: 360px;
+    margin: 0 0 16px;
+}
+
+.app-main ::deep .app-field label {
+    display: block;
+    margin: 0 0 6px;
+    font-size: 0.9rem;
+}
+
+.app-main ::deep .app-field input {
+    display: block;
+    width: 100%;
+    padding: 8px 12px;
+    border: 1px solid #d1d5db;
+    border-radius: 6px;
+    background: #fff;
+    color: inherit;
+    font: inherit;
+}
+
+.app-main ::deep .app-field-hint {
+    margin: 6px 0 0;
+    font-size: 0.8rem;
+    color: var(--app-muted);
+}
+
+.app-main ::deep .app-error,
+.app-main ::deep .app-success {
+    margin: 0 0 16px;
+    padding: 12px 16px;
+    border: 1px solid;
+    border-radius: 6px;
+    font-size: 0.9rem;
+}
+
+.app-main ::deep .app-error {
+    border-color: #fecaca;
+    background: #fef2f2;
+    color: #b91c1c;
+}
+
+.app-main ::deep .app-success {
+    border-color: #bbf7d0;
+    background: #f0fdf4;
+    color: #15803d;
+}
+
+.app-main ::deep .app-button {
+    display: inline-block;
+    font: inherit;
+    font-size: 0.9rem;
+    color: #fff;
+    background: var(--app-brand);
+    border: none;
+    border-radius: 6px;
+    padding: 9px 18px;
+    cursor: pointer;
+    text-decoration: none;
+    white-space: nowrap;
+}
+
+.app-main ::deep .app-button:hover:not(:disabled) {
+    background: var(--app-brand-hover);
+}
+
+.app-main ::deep .app-button:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+}
+
+@media (max-width: 560px) {
+    .app-main ::deep .app-facts {
+        grid-template-columns: 1fr;
+        gap: 2px 0;
     }
+
+    .app-main ::deep .app-facts dd {
+        margin-bottom: 10px;
+    }
+}

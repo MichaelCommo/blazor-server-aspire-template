@@ -2,30 +2,20 @@ using Microsoft.EntityFrameworkCore;
 using Project.Data;
 using Project.Worker;
 
-var builder = WebApplication.CreateBuilder(args);
-builder.AddServiceDefaults();
-
-// Database
-builder.Services.AddDbContext<AppDbContext>(options =>
-    options.UseNpgsql(builder.Configuration.GetConnectionString("appdb")));
-
-// Background worker
-builder.Services.AddHostedService<WorkerService>();
-
-var app = builder.Build();
-
-// Status endpoint — Web project calls this via Aspire service discovery
-app.MapGet("/api/status", async (AppDbContext db) =>
+// The content root is this program's own folder: the Docker image starts it from the web app's, which has another appsettings.json.
+var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
 {
-    var count = await db.WorkerHeartbeats.CountAsync();
-    var latest = await db.WorkerHeartbeats
-        .OrderByDescending(h => h.Timestamp)
-        .Select(h => (DateTime?)h.Timestamp)
-        .FirstOrDefaultAsync();
-
-    return new { status = "running", timestamp = DateTime.UtcNow, iterations = count, lastHeartbeat = latest };
+    Args = args,
+    ContentRootPath = AppContext.BaseDirectory
 });
 
-app.MapDefaultEndpoints();
+builder.AddServiceDefaults();
 
-app.Run();
+var connectionString = builder.Configuration.GetConnectionString("appdb")
+    ?? throw new InvalidOperationException("ConnectionStrings:appdb is not set.");
+builder.Services.AddDbContextFactory<AppDbContext>(options => options.UseNpgsql(connectionString));
+
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHostedService<ExampleJob>();
+
+builder.Build().Run();

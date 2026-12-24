@@ -1,0 +1,15 @@
+.error-page {
+    max-width: 560px;
+    margin: 0 auto;
+    padding: 64px 24px;
+    line-height: 1.6;
+    overflow-wrap: anywhere;
+}
+
+.error-title {
+    margin: 0 0 24px;
+    font-family: var(--app-font-display);
+    font-size: 1.6rem;
+    font-weight: 600;
+    letter-spacing: -0.02em;
+}

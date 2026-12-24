@@ -1,33 +1,38 @@
 @page "/account/login"
-@layout Project.Web.Components.Layout.LoginLayout
+@layout LoginLayout
+@attribute [AllowAnonymous]
+@using System.ComponentModel.DataAnnotations
 @using Microsoft.AspNetCore.Identity
-@using Project.Data.Entities
+@using Project.Data.Accounts
+@inject UserManager<ApplicationUser> UserManager
 @inject SignInManager<ApplicationUser> SignInManager
 @inject NavigationManager Navigation
 
-<PageTitle>Login</PageTitle>
+@* Static, with no render mode: the sign-in cookie can only be set on a plain request, not over a circuit. *@
+<PageTitle>Sign in | App Template</PageTitle>
 
 <div class="login-page">
-    <div class="login-card">
-        <h2 class="login-title mb-4">App Template</h2>
+    <main class="login-card">
+        <h1 class="login-brand">App Template</h1>
 
-        @if (!string.IsNullOrEmpty(_errorMessage))
+        @if (_errorMessage is not null)
         {
-            <div class="alert alert-danger mb-3">@_errorMessage</div>
+            <div class="login-error" role="alert">@_errorMessage</div>
         }
 
-        <EditForm Model="Input" method="post" OnValidSubmit="HandleLogin" FormName="login">
-            <div class="mb-3">
-                <label class="form-label">Email</label>
-                <InputText class="form-control" @bind-Value="Input.Email" type="email" placeholder="you@example.com" />
+        <EditForm Model="Input" method="post" OnValidSubmit="HandleLogin" OnInvalidSubmit="HandleIncomplete" FormName="login">
+            <DataAnnotationsValidator />
+            <div class="login-field">
+                <label for="login-email">Email</label>
+                <InputText id="login-email" @bind-Value="Input.Email" type="email" autocomplete="username" placeholder="you@example.com" />
             </div>
-            <div class="mb-3">
-                <label class="form-label">Password</label>
-                <InputText class="form-control" @bind-Value="Input.Password" type="password" placeholder="Enter your password" />
+            <div class="login-field">
+                <label for="login-password">Password</label>
+                <InputText id="login-password" @bind-Value="Input.Password" type="password" autocomplete="current-password" placeholder="Enter your password" />
             </div>
-            <button type="submit" class="btn btn-primary w-100">Sign In</button>
+            <button type="submit" class="login-button">Sign In</button>
         </EditForm>
-    </div>
+    </main>
 </div>
 
 @code {
@@ -36,28 +41,46 @@
     [SupplyParameterFromForm]
     private LoginInput Input { get; set; } = null!;
 
+    [SupplyParameterFromQuery(Name = "ReturnUrl")]
+    private string? ReturnUrl { get; set; }
+
     protected override void OnInitialized() => Input ??= new();
 
     private async Task HandleLogin()
     {
-        var result = await SignInManager.PasswordSignInAsync(
-            Input.Email, Input.Password, isPersistent: true, lockoutOnFailure: false);
+        var user = await UserManager.FindByNameAsync(Input.Email!);
+        if (user is null || await UserManager.IsLockedOutAsync(user))
+        {
+            // Identity skips hashing here, and the quicker answer would give away which emails have accounts.
+            UserManager.PasswordHasher.HashPassword(new ApplicationUser(), Input.Password!);
+        }
+        else if ((await SignInManager.PasswordSignInAsync(
+            user, Input.Password!, isPersistent: true, lockoutOnFailure: true)).Succeeded)
+        {
+            Navigation.NavigateTo(AppAuthentication.SafeReturnUrl(ReturnUrl), forceLoad: true);
+            return;
+        }
 
-        if (result.Succeeded)
-        {
-            Navigation.NavigateTo("/", forceLoad: true);
-        }
-        else
-        {
-            // One message for every failure mode, so the form never reveals whether
-            // an email is registered.
-            _errorMessage = "Invalid email or password.";
-        }
+        // One message for a wrong password, an unknown email and a locked account, for the same reason.
+        Refuse("Invalid email or password. Several wrong tries lock an account for a few minutes.");
+    }
+
+    private void HandleIncomplete() => Refuse("Enter your email and password.");
+
+    private void Refuse(string message)
+    {
+        _errorMessage = message;
+
+        // The form is drawn again with what was typed, which would put the password in the page's HTML.
+        Input.Password = null;
     }
 
     private sealed class LoginInput
     {
-        public string Email { get; set; } = "";
-        public string Password { get; set; } = "";
+        [Required]
+        public string? Email { get; set; }
+
+        [Required]
+        public string? Password { get; set; }
     }
 }

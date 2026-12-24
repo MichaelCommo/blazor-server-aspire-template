@@ -5,27 +5,18 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <base href="/" />
-    <link rel="stylesheet" href="@Assets["lib/bootstrap/dist/css/bootstrap.min.css"]" />
     <link rel="stylesheet" href="@Assets["app.css"]" />
     <link rel="stylesheet" href="@Assets["Project.Web.styles.css"]" />
     <ImportMap />
-    <link rel="icon" type="image/png" href="favicon.png" />
+    <link rel="icon" type="image/png" href="@Assets["favicon.png"]" />
     <HeadOutlet />
-    <script>
-        if (localStorage.getItem('sidebar-collapsed') === 'true') {
-            document.documentElement.classList.add('sidebar-collapsed');
-        }
-    </script>
+    @* Fallback: a <PageTitle> in an interactive page with prerender off never reaches this static HeadOutlet. *@
+    <title>App Template</title>
 </head>
 
 <body>
     <Routes />
-    <script src="js/sidebar.js"></script>
     <script src="_framework/blazor.web.js"></script>
-    <script>
-        sidebarInterop.init();
-        Blazor.addEventListener('enhancedload', function () { sidebarInterop.init(); });
-    </script>
 </body>
 
 </html>

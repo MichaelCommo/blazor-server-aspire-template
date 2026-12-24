@@ -7,8 +7,9 @@ public class DesignTimeDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
 {
     public AppDbContext CreateDbContext(string[] args)
     {
+        // Never connected to: scaffolding a migration only needs the provider.
         var optionsBuilder = new DbContextOptionsBuilder<AppDbContext>();
-        optionsBuilder.UseNpgsql("Host=localhost;Database=templateappdb;Username=postgres;Password=postgres");
+        optionsBuilder.UseNpgsql("Host=localhost;Database=appdb;Username=postgres;Password=postgres");
         return new AppDbContext(optionsBuilder.Options);
     }
 }
